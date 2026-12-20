@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESE EE PYQ Simulator — UPSC CBT Practice Engine</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        },
+      },
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX 0.16.11 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.4rem 0;
+      margin: 0.4rem 0 !important;
+    }
+    .question-diagram {
+      max-height: 320px;
+      object-fit: contain;
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col antialiased">
+
+  <!-- ==================== DISMISSIBLE SAMPLE BANNER ==================== -->
+  <div id="sample-banner" class="bg-blue-50 border-b border-blue-200 px-4 py-2 text-xs sm:text-sm text-blue-800 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold shrink-0">i</span>
+      <span>
+        Sample loaded. Click <strong>+ Import Questions → Replace</strong> and select
+        <code class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-mono text-xs">final_data/ese_master_pyq.json</code>
+        to load your full PYQ bank.
+      </span>
+    </div>
+    <button id="btn-dismiss-banner" class="text-blue-600 hover:text-blue-900 font-semibold px-2 py-0.5 rounded-lg hover:bg-blue-100 transition shrink-0">
+      Dismiss
+    </button>
+  </div>
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Brand + Dataset Summary -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+          ESE
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">
+              ESE EE PYQ Simulator
+            </h1>
+            <span id="dataset-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+              3 Qs | 2026
+            </span>
+            <span id="key-loaded-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Key Loaded
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block">
+            UPSC Engineering Services Examination • Electrical Engineering Prelims
+          </p>
+        </div>
+      </div>
+
+      <!-- Center: Mode Switcher & Exam Timer -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Mode Switcher Pill -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+          <button id="mode-practice-btn" class="px-3 py-1 rounded-lg text-xs font-semibold transition bg-blue-600 text-white shadow-sm">
+            Practice Mode
+          </button>
+          <button id="mode-exam-btn" class="px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            Exam Mode
+          </button>
+        </div>
+
+        <!-- Exam Timer (Visible in Exam Mode) -->
+        <div id="timer-container" class="hidden items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="timer-display" class="font-mono font-bold text-sm tabular-nums text-slate-800">03:00:00</span>
+          <button id="btn-timer-toggle" title="Start / Pause Timer" class="p-1 rounded-lg hover:bg-slate-200 text-slate-600 transition">
+            <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Action Buttons -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button id="btn-import-q" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+          + Import Questions
+        </button>
+        <button id="btn-import-key" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition">
+          Import Key
+        </button>
+        <button id="btn-submit-omr" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+          Submit / OMR
+        </button>
+        <button id="btn-reset" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 transition">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FILTER & SORTING CONTROL BAR ==================== -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Left: Year, Subject, Status Filters -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Year Filter -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-year" class="text-xs font-semibold text-slate-500">Year:</label>
+          <select id="filter-year" class="text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">All Years</option>
+          </select>
+        </div>
+
+        <!-- Subject Filter -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-subject" class="text-xs font-semibold text-slate-500">Subject:</label>
+          <select id="filter-subject" class="text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 max-w-[200px] sm:max-w-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">All Subjects</option>
+          </select>
+        </div>
+
+        <!-- Status Quick Filter -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 text-xs">
+          <button data-status="ALL" class="status-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-900 shadow-sm transition">All</button>
+          <button data-status="UNATTEMPTED" class="status-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition">Unattempted</button>
+          <button data-status="MARKED" class="status-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition">Marked</button>
+          <button data-status="WRONG" id="status-pill-wrong" class="status-pill hidden px-2.5 py-1 rounded-lg font-medium text-rose-600 hover:text-rose-800 transition">Wrong</button>
+        </div>
+      </div>
+
+      <!-- Right: Sequential vs Random Shuffle Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 text-xs">
+          <button id="order-seq-btn" class="px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-900 shadow-sm transition">
+            Sequential
+          </button>
+          <button id="order-rand-btn" class="px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition">
+            Random Shuffle
+          </button>
+        </div>
+
+        <!-- Random Set Size & Re-shuffle (Shown when Random Shuffle active) -->
+        <div id="random-controls" class="hidden flex items-center gap-1.5">
+          <select id="random-set-size" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">Set: All</option>
+            <option value="25">Set: 25 Qs</option>
+            <option value="50">Set: 50 Qs</option>
+            <option value="100">Set: 100 Qs</option>
+          </select>
+          <button id="btn-reshuffle" title="Re-shuffle Questions" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+            ↻ Re-shuffle
+          </button>
+        </div>
+
+        <!-- Mobile Palette Toggle -->
+        <button id="btn-toggle-palette" class="lg:hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+          Palette ▾
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN TWO-COLUMN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT / CENTER: QUESTION CARD (70% -> 8/12 cols) -->
+    <section class="lg:col-span-8 flex flex-col gap-4">
+      <!-- Empty Filter State -->
+      <div id="empty-state-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-10 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-xl font-bold">?</div>
+        <h2 class="text-base font-bold text-slate-800">No questions match your current filters</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Try switching the Year, Subject, or Status filter back to "All".</p>
+        <button id="btn-clear-filters" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
+          Reset Filters
+        </button>
+      </div>
+
+      <!-- Active Question Card -->
+      <div id="question-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Question Header -->
+        <div class="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="q-index-badge" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold text-xs sm:text-sm">
+              Q 1 of 3
+            </span>
+            <span id="q-year-badge" class="px-2.5 py-1 rounded-lg bg-slate-200/80 text-slate-800 font-semibold text-xs">
+              ESE 2026 • Q.1
+            </span>
+            <span id="q-subject-badge" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200/70 font-semibold text-xs">
+              Analog Electronics
+            </span>
+            <span id="q-paper-badge" class="px-2 py-1 rounded-lg bg-white text-slate-600 border border-slate-200 font-medium text-[11px]">
+              Paper II
+            </span>
+            <span id="q-marked-badge" class="hidden px-2 py-1 rounded-lg bg-purple-100 text-purple-700 font-semibold text-[11px]">
+              ★ Marked
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">+2.00</span>
+            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/60">-0.67</span>
+          </div>
+        </div>
+
+        <!-- Question Body -->
+        <div class="p-4 sm:p-6 space-y-5">
+          <!-- Question Text -->
+          <div id="q-text" class="text-sm sm:text-base leading-relaxed text-slate-800 space-y-2"></div>
+
+          <!-- Optional Circuit / Diagram Image -->
+          <div id="q-image-wrap" class="hidden flex flex-col items-center">
+            <div id="q-image-box" class="relative group cursor-zoom-in rounded-xl border border-slate-200 bg-white p-2 shadow-sm hover:border-blue-400 transition">
+              <img id="q-image-el" src="" alt="Question Diagram" class="question-diagram rounded-lg max-w-full h-auto" />
+              <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-medium opacity-0 group-hover:opacity-100 transition">
+                Click to zoom
+              </span>
+            </div>
+            <div id="q-image-fallback" class="hidden w-full rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 text-center"></div>
+          </div>
+
+          <!-- 4 Interactive Option Cards -->
+          <div id="options-container" class="grid grid-cols-1 gap-2.5 pt-1"></div>
+
+          <!-- Practice Mode Check Answer & Explanation -->
+          <div id="practice-feedback-area" class="hidden space-y-2.5 pt-1">
+            <button id="btn-check-answer" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+              Check Answer
+            </button>
+            <div id="answer-feedback-box" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-prev" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            ← Previous
+          </button>
+          <button id="btn-clear" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 transition">
+            Clear Response
+          </button>
+          <button id="btn-mark" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition">
+            Mark for Review
+          </button>
+        </div>
+
+        <button id="btn-save-next" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+          Save & Next →
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: QUESTION PALETTE (30% -> 4/12 cols) -->
+    <aside id="palette-sidebar" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+        <h2 class="font-bold text-sm text-slate-900">Question Palette</h2>
+        <span id="palette-view-count" class="text-xs font-medium text-slate-500">3 in view</span>
+      </div>
+
+      <!-- Live Summary Counters -->
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/70 p-2 rounded-xl">
+          <span id="stat-answered" class="w-6 h-6 rounded-lg bg-emerald-500 text-white font-bold flex items-center justify-center text-[11px] shrink-0">0</span>
+          <span class="text-slate-600 font-medium">Answered</span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/70 p-2 rounded-xl">
+          <span id="stat-not-answered" class="w-6 h-6 rounded-lg bg-rose-500 text-white font-bold flex items-center justify-center text-[11px] shrink-0">0</span>
+          <span class="text-slate-600 font-medium">Not Answered</span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/70 p-2 rounded-xl">
+          <span id="stat-marked" class="w-6 h-6 rounded-lg bg-purple-600 text-white font-bold flex items-center justify-center text-[11px] shrink-0">0</span>
+          <span class="text-slate-600 font-medium">Marked</span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/70 p-2 rounded-xl">
+          <span id="stat-not-visited" class="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-[11px] shrink-0">0</span>
+          <span class="text-slate-600 font-medium">Not Visited</span>
+        </div>
+      </div>
+
+      <!-- 5-Column Scrollable Palette Grid -->
+      <div id="palette-grid" class="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto pr-1"></div>
+
+      <!-- Keyboard Shortcut Legend -->
+      <div class="border-t border-slate-200 pt-2.5 text-[11px] text-slate-500 flex flex-wrap gap-x-3 gap-y-1">
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-slate-700">A-D</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-slate-700">1-4</kbd> Select</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-slate-700">←/→</kbd> Navigate</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-slate-700">M</kbd> Mark</span>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Import Questions Modal -->
+  <div id="modal-import-q" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Import Questions JSON</h3>
+          <p class="text-xs text-slate-500">Supports <code>ese_master_pyq.json</code> or multiple batch JSON files</p>
+        </div>
+        <button onclick="closeModal('modal-import-q')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <!-- Import Mode -->
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <label class="flex items-start gap-2 p-3 rounded-xl border border-blue-200 bg-blue-50/60 cursor-pointer">
+            <input type="radio" name="import-q-mode" value="replace" checked class="mt-0.5 text-blue-600" />
+            <div>
+              <div class="font-semibold text-slate-900">Replace Existing</div>
+              <div class="text-slate-500 text-[11px]">Best for <code>ese_master_pyq.json</code></div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <input type="radio" name="import-q-mode" value="append" class="mt-0.5 text-blue-600" />
+            <div>
+              <div class="font-semibold text-slate-900">Append / Merge by UID</div>
+              <div class="text-slate-500 text-[11px]">Add new year or batch files</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Multi-File Picker -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Select JSON File(s)</label>
+          <input type="file" id="input-q-files" accept=".json,application/json" multiple class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+        </div>
+
+        <!-- Or Paste Raw JSON -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Or Paste Raw JSON Array</label>
+          <textarea id="textarea-q-json" rows="4" placeholder='[{"id": 1, "year": 2026, "subject": "Control Systems", "question": "...", "options": {"A": "...", "B": "...", "C": "...", "D": "..."}}]' class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeModal('modal-import-q')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">Cancel</button>
+        <button id="btn-apply-import-q" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Import Questions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Import Answer Key Modal -->
+  <div id="modal-import-key" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Import Answer Key JSON</h3>
+          <p class="text-xs text-slate-500">Supports UID format <code>{"2026_001":"C"}</code> or single-year <code>{"1":"C"}</code></p>
+        </div>
+        <button onclick="closeModal('modal-import-key')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <label for="key-year-select" class="text-xs font-semibold text-slate-700">Target Year (for simple <code>"1": "C"</code> keys):</label>
+          <select id="key-year-select" class="text-xs font-semibold bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Upload Key JSON File</label>
+          <input type="file" id="input-key-file" accept=".json,application/json" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Or Paste Key JSON</label>
+          <textarea id="textarea-key-json" rows="4" placeholder='{"1": "C", "2": "A", "3": "A"}' class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <button id="btn-clear-keys" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Clear Keys</button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('modal-import-key')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700">Cancel</button>
+          <button id="btn-apply-key" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">Apply Answer Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Submit / OMR Summary Modal -->
+  <div id="modal-summary" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Submit & OMR Summary</h3>
+          <p class="text-xs text-slate-500" id="summary-subtitle">Current filtered view summary</p>
+        </div>
+        <button onclick="closeModal('modal-summary')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Top Counters -->
+        <div id="summary-counters" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <!-- UPSC Score Card (Shown when keys exist for any question in view) -->
+        <div id="summary-score-card" class="hidden rounded-2xl bg-blue-50 border border-blue-200 p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">UPSC ESE Prelims Score (+2 / -0.6667)</div>
+            <div id="summary-score-value" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">0.00</div>
+          </div>
+          <div class="flex gap-5 text-center">
+            <div>
+              <div id="summary-correct" class="text-lg font-bold text-emerald-600">0</div>
+              <div class="text-[11px] text-slate-500">Correct</div>
+            </div>
+            <div>
+              <div id="summary-wrong" class="text-lg font-bold text-rose-600">0</div>
+              <div class="text-[11px] text-slate-500">Wrong</div>
+            </div>
+            <div>
+              <div id="summary-accuracy" class="text-lg font-bold text-blue-600">0%</div>
+              <div class="text-[11px] text-slate-500">Accuracy</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subject-wise Breakdown (Shown when keys exist) -->
+        <div id="summary-subject-wrap" class="hidden space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Subject-wise Accuracy Breakdown</h4>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 font-semibold">Subject</th>
+                  <th class="px-3 py-2 font-semibold text-center">Attempted</th>
+                  <th class="px-3 py-2 font-semibold text-center">Correct</th>
+                  <th class="px-3 py-2 font-semibold text-center">Wrong</th>
+                  <th class="px-3 py-2 font-semibold text-right">Accuracy</th>
+                </tr>
+              </thead>
+              <tbody id="summary-subject-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- OMR Response Table -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">OMR Responses</h4>
+          <div class="border border-slate-200 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 sticky top-0">
+                <tr>
+                  <th class="px-3 py-2 font-semibold">Year & Q#</th>
+                  <th class="px-3 py-2 font-semibold">Subject</th>
+                  <th class="px-3 py-2 font-semibold">Selected</th>
+                  <th class="px-3 py-2 font-semibold">Status / Key</th>
+                </tr>
+              </thead>
+              <tbody id="summary-omr-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="closeModal('modal-summary')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">
+          Back to Simulator
+        </button>
+        <div class="flex gap-2">
+          <button id="btn-download-omr" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+            Download OMR Responses (JSON)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Confirm Reset Modal -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full overflow-hidden">
+      <div class="p-5 space-y-2">
+        <h3 class="text-base font-bold text-rose-600">Reset Attempt?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          This will clear all your selected responses, visited history, and marked flags, and reset the Exam Mode timer to 3 hours. Your imported question bank will remain intact.
+        </p>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
+        <button onclick="closeModal('modal-reset')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700">Cancel</button>
+        <button id="btn-confirm-reset" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Image Zoom Lightbox Modal -->
+  <div id="modal-zoom" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('modal-zoom')">
+    <div class="relative max-w-4xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
+      <button onclick="closeModal('modal-zoom')" class="self-end mb-2 px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">
+        Close ✕
+      </button>
+      <img id="zoom-img-el" src="" alt="Zoomed Diagram" class="max-h-[82vh] max-w-full rounded-xl bg-white p-2 shadow-2xl object-contain" />
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white transition-opacity duration-200"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. DEFAULT 3 SAMPLE QUESTIONS (ESE 2026 PAPER-II, correct_option: null)
+    // =========================================================================
+    const SAMPLE_QUESTIONS = [
+      {
+        uid: "2026_001",
+        id: 1,
+        number: 1,
+        year: 2026,
+        paper: "Paper II",
+        subject: "Analog Electronics",
+        question: "Consider the following characteristics regarding ideal operational amplifier:\n1. An infinite output impedance and zero input impedance\n2. The Op-Amp must have an extremely high inherent voltage gain\n3. Zero slew rate\n\nWhich of the above characteristics is/are correct?",
+        image: null,
+        options: { A: "1 and 3", B: "3 only", C: "2 only", D: "1 and 2" },
+        correct_option: null,
+        explanation: null
+      },
+      {
+        uid: "2026_026",
+        id: 26,
+        number: 26,
+        year: 2026,
+        paper: "Paper II",
+        subject: "Control Systems",
+        question: "What is the DC gain (zero frequency) for a system which has a transfer function of $G(s) = \\frac{s+2}{(s+1)(s+3)(s+4)}$?",
+        image: null,
+        options: { A: "$1/6$", B: "$2/3$", C: "$1/3$", D: "$1/2$" },
+        correct_option: null,
+        explanation: null
+      },
+      {
+        uid: "2026_053",
+        id: 53,
+        number: 53,
+        year: 2026,
+        paper: "Paper II",
+        subject: "Power Systems",
+        question: "If $d$ is the distance between the conductors and $e$ is the Euler's number, then the maximum critical disruptive voltage occurs when the radius ($r$) of the conductors is",
+        image: null,
+        options: { A: "$d \\times e$", B: "$d/(1-e)$", C: "$d/e$", D: "$d/(1+e)$" },
+        correct_option: null,
+        explanation: null
+      }
+    ];
+
+    // =========================================================================
+    // 2. DATA NORMALIZATION & STATE MANAGEMENT
+    // =========================================================================
+    const STORAGE_KEYS = {
+      QUESTIONS: 'ese_pyq_sim_questions_v2',
+      PROGRESS: 'ese_pyq_sim_progress_v2',
+      KEYS: 'ese_pyq_sim_answer_keys_v2',
+      UI: 'ese_pyq_sim_ui_v2'
+    };
+
+    function normalizeQuestion(raw, index = 0) {
+      const qNum = Number(raw.number ?? raw.num ?? raw.qno ?? raw.id ?? (index + 1));
+      const safeNum = Number.isFinite(qNum) && qNum > 0 ? qNum : (index + 1);
+      const year = Number(raw.year ?? 2026);
+      const safeYear = Number.isFinite(year) && year > 1900 ? year : 2026;
+      const uid = raw.uid ? String(raw.uid) : `${safeYear}_${String(safeNum).padStart(3, '0')}`;
+      const opts = raw.options || {};
+      return {
+        uid,
+        id: safeNum,
+        number: safeNum,
+        year: safeYear,
+        paper: raw.paper || 'Paper II',
+        subject: (raw.subject || 'General').trim(),
+        question: String(raw.question || ''),
+        image: raw.image || null,
+        options: {
+          A: opts.A ?? opts.a ?? '',
+          B: opts.B ?? opts.b ?? '',
+          C: opts.C ?? opts.c ?? '',
+          D: opts.D ?? opts.d ?? ''
+        },
+        correct_option: raw.correct_option ? String(raw.correct_option).trim().toUpperCase() : null,
+        explanation: raw.explanation || null
+      };
+    }
+
+    let state = {
+      questions: SAMPLE_QUESTIONS.map((q, i) => normalizeQuestion(q, i)),
+      responses: {},      // { [uid]: "A"|"B"|"C"|"D" }
+      visited: {},        // { [uid]: true }
+      marked: {},         // { [uid]: true }
+      checked: {},        // { [uid]: true } (Practice mode "Check Answer" reveal)
+      answerKeys: {},     // { [uid]: "A"|"B"|"C"|"D" }
+      mode: 'practice',   // 'practice' | 'exam'
+      yearFilter: 'ALL',
+      subjectFilter: 'ALL',
+      statusFilter: 'ALL', // 'ALL' | 'UNATTEMPTED' | 'MARKED' | 'WRONG'
+      orderMode: 'sequential', // 'sequential' | 'random'
+      randomSetSize: 'ALL',
+      shuffledUids: [],
+      currentIndex: 0,
+      timerSeconds: 180 * 60,
+      timerRunning: false,
+      examSubmitted: false,
+      bannerDismissed: false
+    };
+
+    let timerHandle = null;
+    let hasSavedQuestionBank = false;
+
+    function loadFromStorage() {
+      try {
+        const savedQ = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
+        if (savedQ) {
+          const parsedQ = JSON.parse(savedQ);
+          if (Array.isArray(parsedQ) && parsedQ.length > 0) {
+            state.questions = parsedQ.map((q, i) => normalizeQuestion(q, i));
+            hasSavedQuestionBank = true;
+          }
+        }
+        const savedProg = localStorage.getItem(STORAGE_KEYS.PROGRESS);
+        if (savedProg) {
+          const p = JSON.parse(savedProg);
+          state.responses = p.responses || {};
+          state.visited = p.visited || {};
+          state.marked = p.marked || {};
+          state.checked = p.checked || {};
+          state.timerSeconds = typeof p.timerSeconds === 'number' ? p.timerSeconds : 180 * 60;
+          state.examSubmitted = !!p.examSubmitted;
+        }
+        const savedKeys = localStorage.getItem(STORAGE_KEYS.KEYS);
+        if (savedKeys) {
+          state.answerKeys = JSON.parse(savedKeys) || {};
+        }
+        const savedUi = localStorage.getItem(STORAGE_KEYS.UI);
+        if (savedUi) {
+          const u = JSON.parse(savedUi);
+          state.bannerDismissed = !!u.bannerDismissed;
+        }
+      } catch (err) {
+        console.warn('Storage load warning:', err);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify({
+          responses: state.responses,
+          visited: state.visited,
+          marked: state.marked,
+          checked: state.checked,
+          timerSeconds: state.timerSeconds,
+          examSubmitted: state.examSubmitted
+        }));
+      } catch (err) {
+        console.warn('Progress save warning:', err);
+      }
+    }
+
+    function saveQuestions() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify(state.questions));
+      } catch (err) {
+        console.warn('Question bank exceeds localStorage quota; keeping in memory:', err);
+      }
+    }
+
+    function saveAnswerKeys() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.KEYS, JSON.stringify(state.answerKeys));
+      } catch (err) {
+        console.warn('Answer key save warning:', err);
+      }
+    }
+
+    function saveUI() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.UI, JSON.stringify({
+          bannerDismissed: state.bannerDismissed
+        }));
+      } catch (err) {}
+    }
+
+    function initSimulator(questions) {
+      state.questions = questions.map((question, index) => normalizeQuestion(question, index));
+      state.currentIndex = 0;
+      if (state.orderMode === 'random') buildShuffledPool();
+      refreshFilterDropdowns();
+      renderAll();
+    }
+
+    async function loadMasterQuestions() {
+      if (hasSavedQuestionBank) return;
+
+      try {
+        const res = await fetch("./data/ese_master_pyq.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`Master question fetch failed: ${res.status}`);
+
+        const questions = await res.json();
+        if (!Array.isArray(questions) || questions.length === 0) {
+          throw new Error('Master question data must be a non-empty array.');
+        }
+
+        initSimulator(questions);
+      } catch (err) {
+        console.warn('Master question load warning:', err);
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITIES: TOAST, MODALS, MARKDOWN + KATEX, KEY LOOKUP
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function getCorrectOption(q) {
+      return state.answerKeys[q.uid] || q.correct_option || null;
+    }
+
+    function hasAnyKey() {
+      if (Object.keys(state.answerKeys).length > 0) return true;
+      return state.questions.some(q => !!q.correct_option);
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    /**
+     * Lightweight Markdown formatter (**bold**, *italic*, line breaks)
+     * while preserving LaTeX ($...$ and $$...$$) untouched for KaTeX.
+     */
+    function formatRichText(text) {
+      const escaped = escapeHtml(text);
+      const withBold = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      const withItalic = withBold.replace(/(?<!\*)\*([^*]+?)\*(?!\*)/g, '<em>$1</em>');
+      return withItalic.replace(/\n/g, '<br>');
+    }
+
+    function renderMath(el) {
+      if (typeof renderMathInElement === 'function') {
+        try {
+          renderMathInElement(el, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (err) {
+          console.warn('KaTeX render warning:', err);
+        }
+      }
+    }
+
+    function formatTimer(sec) {
+      const s = Math.max(0, sec);
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const rem = s % 60;
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 4. FILTERING, SORTING & FISHER-YATES SHUFFLE
+    // =========================================================================
+    function getBaseFilteredPool() {
+      return state.questions.filter(q => {
+        if (state.yearFilter !== 'ALL' && String(q.year) !== String(state.yearFilter)) return false;
+        if (state.subjectFilter !== 'ALL' && q.subject !== state.subjectFilter) return false;
+        if (state.statusFilter === 'UNATTEMPTED' && state.responses[q.uid]) return false;
+        if (state.statusFilter === 'MARKED' && !state.marked[q.uid]) return false;
+        if (state.statusFilter === 'WRONG') {
+          const key = getCorrectOption(q);
+          const sel = state.responses[q.uid];
+          if (!key || !sel || sel === key) return false;
+        }
+        return true;
+      });
+    }
+
+    function buildShuffledPool() {
+      const pool = getBaseFilteredPool();
+      const arr = pool.map(q => q.uid);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      if (state.randomSetSize !== 'ALL') {
+        const limit = parseInt(state.randomSetSize, 10);
+        if (limit > 0) arr.splice(limit);
+      }
+      state.shuffledUids = arr;
+      state.currentIndex = 0;
+    }
+
+    function getActiveQuestions() {
+      const pool = getBaseFilteredPool();
+      if (state.orderMode === 'random') {
+        const map = new Map(pool.map(q => [q.uid, q]));
+        const ordered = state.shuffledUids.map(uid => map.get(uid)).filter(Boolean);
+        return ordered;
+      }
+      // Sequential: Year descending, then Question Number ascending
+      return pool.sort((a, b) => (b.year - a.year) || (a.number - b.number));
+    }
+
+    // =========================================================================
+    // 5. POPULATE DROPDOWNS & HEADER METADATA
+    // =========================================================================
+    function refreshFilterDropdowns() {
+      // Years descending
+      const years = [...new Set(state.questions.map(q => q.year))].sort((a, b) => b - a);
+      const yearSel = document.getElementById('filter-year');
+      const prevYear = state.yearFilter;
+      yearSel.innerHTML = `<option value="ALL">All Years (${years.length})</option>`;
+      years.forEach(y => {
+        const count = state.questions.filter(q => q.year === y).length;
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = `${y} (${count})`;
+        yearSel.appendChild(opt);
+      });
+      if (prevYear !== 'ALL' && !years.map(String).includes(String(prevYear))) {
+        state.yearFilter = 'ALL';
+      }
+      yearSel.value = state.yearFilter;
+
+      // Key Modal Year Selector
+      const keyYearSel = document.getElementById('key-year-select');
+      keyYearSel.innerHTML = '';
+      years.forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        keyYearSel.appendChild(opt);
+      });
+
+      // Subjects (scoped to current year filter for accurate counts)
+      const yearScoped = state.yearFilter === 'ALL'
+        ? state.questions
+        : state.questions.filter(q => String(q.year) === String(state.yearFilter));
+      const subjects = [...new Set(yearScoped.map(q => q.subject))].sort((a, b) => a.localeCompare(b));
+      const subSel = document.getElementById('filter-subject');
+      const prevSub = state.subjectFilter;
+      subSel.innerHTML = `<option value="ALL">All Subjects (${yearScoped.length})</option>`;
+      subjects.forEach(sub => {
+        const count = yearScoped.filter(q => q.subject === sub).length;
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = `${sub} (${count})`;
+        subSel.appendChild(opt);
+      });
+      if (prevSub !== 'ALL' && !subjects.includes(prevSub)) {
+        state.subjectFilter = 'ALL';
+      }
+      subSel.value = state.subjectFilter;
+
+      // Header Dataset Badge
+      const yearLabel = years.length === 1 ? String(years[0]) : `${years[years.length - 1]}–${years[0]}`;
+      document.getElementById('dataset-badge').textContent = `${state.questions.length} Qs | ${yearLabel}`;
+      const anyKey = hasAnyKey();
+      document.getElementById('key-loaded-badge').classList.toggle('hidden', !anyKey);
+      document.getElementById('status-pill-wrong').classList.toggle('hidden', !anyKey);
+
+      // Dismissible banner
+      document.getElementById('sample-banner').classList.toggle('hidden', state.bannerDismissed || state.questions.length > 3);
+    }
+
+    // =========================================================================
+    // 6. RENDER WORKSPACE (QUESTION CARD + PALETTE)
+    // =========================================================================
+    function renderAll() {
+      const active = getActiveQuestions();
+      const emptyCard = document.getElementById('empty-state-card');
+      const qCard = document.getElementById('question-card');
+
+      if (active.length === 0) {
+        emptyCard.classList.remove('hidden');
+        qCard.classList.add('hidden');
+        renderPalette(active);
+        return;
+      }
+
+      emptyCard.classList.add('hidden');
+      qCard.classList.remove('hidden');
+
+      if (state.currentIndex >= active.length) state.currentIndex = 0;
+      if (state.currentIndex < 0) state.currentIndex = 0;
+
+      const q = active[state.currentIndex];
+      state.visited[q.uid] = true;
+      saveProgress();
+
+      // Header badges
+      document.getElementById('q-index-badge').textContent = `Q ${state.currentIndex + 1} of ${active.length}`;
+      document.getElementById('q-year-badge').textContent = `ESE ${q.year} • Q.${q.number}`;
+      document.getElementById('q-subject-badge').textContent = q.subject;
+      document.getElementById('q-paper-badge').textContent = q.paper;
+      document.getElementById('q-marked-badge').classList.toggle('hidden', !state.marked[q.uid]);
+
+      // Question text
+      const qTextEl = document.getElementById('q-text');
+      qTextEl.innerHTML = formatRichText(q.question);
+
+      // Diagram image
+      const imgWrap = document.getElementById('q-image-wrap');
+      const imgBox = document.getElementById('q-image-box');
+      const imgEl = document.getElementById('q-image-el');
+      const imgFallback = document.getElementById('q-image-fallback');
+
+      if (q.image) {
+        imgWrap.classList.remove('hidden');
+        imgBox.classList.remove('hidden');
+        imgFallback.classList.add('hidden');
+        imgEl.onerror = () => {
+          imgBox.classList.add('hidden');
+          imgFallback.classList.remove('hidden');
+          imgFallback.innerHTML = `Diagram image not found at <code class="font-mono font-semibold">${escapeHtml(q.image)}</code>. Place the snipped PNG in your <code>images/</code> folder.`;
+        };
+        imgEl.src = q.image;
+      } else {
+        imgWrap.classList.add('hidden');
+        imgEl.src = '';
+      }
+
+      // Options
+      const optContainer = document.getElementById('options-container');
+      optContainer.innerHTML = '';
+      const selected = state.responses[q.uid] || null;
+      const officialKey = getCorrectOption(q);
+      const showKeyReveal = !!officialKey && (
+        (state.mode === 'practice' && state.checked[q.uid]) ||
+        (state.mode === 'exam' && state.examSubmitted)
+      );
+
+      ['A', 'B', 'C', 'D'].forEach(letter => {
+        const isSelected = selected === letter;
+        const isCorrect = officialKey === letter;
+
+        let cardCls = 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/30';
+        let badgeCls = 'bg-slate-100 text-slate-700';
+
+        if (showKeyReveal) {
+          if (isCorrect) {
+            cardCls = 'border-emerald-500 bg-emerald-50';
+            badgeCls = 'bg-emerald-600 text-white';
+          } else if (isSelected && !isCorrect) {
+            cardCls = 'border-rose-500 bg-rose-50';
+            badgeCls = 'bg-rose-600 text-white';
+          }
+        } else if (isSelected) {
+          cardCls = 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600';
+          badgeCls = 'bg-blue-600 text-white';
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-3 sm:p-3.5 rounded-xl border-2 transition flex items-start gap-3 ${cardCls}`;
+        btn.onclick = () => selectOption(q.uid, letter);
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 ${badgeCls}">${letter}</span>
+          <span class="text-sm sm:text-base pt-0.5 leading-snug text-slate-800">${formatRichText(String(q.options[letter] || ''))}</span>
+        `;
+        optContainer.appendChild(btn);
+      });
+
+      // Practice Mode Check Answer & Explanation
+      const feedbackArea = document.getElementById('practice-feedback-area');
+      const checkBtn = document.getElementById('btn-check-answer');
+      const feedbackBox = document.getElementById('answer-feedback-box');
+
+      if (officialKey && (state.mode === 'practice' || state.examSubmitted)) {
+        feedbackArea.classList.remove('hidden');
+        if (state.mode === 'practice' && !state.checked[q.uid]) {
+          checkBtn.classList.remove('hidden');
+          feedbackBox.classList.add('hidden');
+        } else {
+          checkBtn.classList.add('hidden');
+          feedbackBox.classList.remove('hidden');
+          let headerHtml = '';
+          if (!selected) {
+            feedbackBox.className = 'rounded-xl p-3.5 text-xs sm:text-sm border bg-slate-50 border-slate-200 text-slate-700 space-y-1.5';
+            headerHtml = `<div class="font-bold">Official Answer: Option ${officialKey} (Unattempted)</div>`;
+          } else if (selected === officialKey) {
+            feedbackBox.className = 'rounded-xl p-3.5 text-xs sm:text-sm border bg-emerald-50 border-emerald-200 text-emerald-800 space-y-1.5';
+            headerHtml = `<div class="font-bold">Correct! (+2.00 marks) — Option ${officialKey}</div>`;
+          } else {
+            feedbackBox.className = 'rounded-xl p-3.5 text-xs sm:text-sm border bg-rose-50 border-rose-200 text-rose-800 space-y-1.5';
+            headerHtml = `<div class="font-bold">Incorrect (-0.67 marks) — Your Answer: ${selected} | Official Answer: Option ${officialKey}</div>`;
+          }
+          const expHtml = q.explanation ? `<div class="pt-1 border-t border-current/15">${formatRichText(q.explanation)}</div>` : '';
+          feedbackBox.innerHTML = headerHtml + expHtml;
+          renderMath(feedbackBox);
+        }
+      } else {
+        feedbackArea.classList.add('hidden');
+      }
+
+      // Render KaTeX on question & options
+      renderMath(qTextEl);
+      renderMath(optContainer);
+
+      // Prev button state
+      const prevBtn = document.getElementById('btn-prev');
+      prevBtn.disabled = state.currentIndex === 0;
+      prevBtn.classList.toggle('opacity-50', state.currentIndex === 0);
+
+      renderPalette(active);
+    }
+
+    function renderPalette(active) {
+      document.getElementById('palette-view-count').textContent = `${active.length} in view`;
+      const grid = document.getElementById('palette-grid');
+      grid.innerHTML = '';
+
+      let cAns = 0, cNotAns = 0, cMarked = 0, cNotVis = 0;
+      active.forEach(q => {
+        const ans = !!state.responses[q.uid];
+        const vis = !!state.visited[q.uid];
+        const mrk = !!state.marked[q.uid];
+        if (mrk) cMarked++;
+        if (ans) cAns++;
+        else if (vis) cNotAns++;
+        else cNotVis++;
+      });
+
+      document.getElementById('stat-answered').textContent = cAns;
+      document.getElementById('stat-not-answered').textContent = cNotAns;
+      document.getElementById('stat-marked').textContent = cMarked;
+      document.getElementById('stat-not-visited').textContent = cNotVis;
+
+      const singleYearSequential = state.yearFilter !== 'ALL' && state.orderMode === 'sequential';
+
+      active.forEach((q, idx) => {
+        const ans = !!state.responses[q.uid];
+        const vis = !!state.visited[q.uid];
+        const mrk = !!state.marked[q.uid];
+        const isCurrent = idx === state.currentIndex;
+
+        let cls = 'bg-slate-200 text-slate-700 hover:bg-slate-300';
+        if (mrk) cls = 'bg-purple-600 text-white hover:bg-purple-700';
+        else if (ans) cls = 'bg-emerald-500 text-white hover:bg-emerald-600';
+        else if (vis) cls = 'bg-rose-500 text-white hover:bg-rose-600';
+
+        const label = singleYearSequential ? q.number : (idx + 1);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = `ESE ${q.year} Q.${q.number} — ${q.subject}`;
+        btn.className = `relative h-10 rounded-xl font-bold text-xs transition flex items-center justify-center ${cls} ${isCurrent ? 'ring-2 ring-offset-2 ring-blue-600' : ''}`;
+        btn.textContent = String(label);
+        btn.onclick = () => {
+          state.currentIndex = idx;
+          renderAll();
+        };
+
+        if (ans && mrk) {
+          const dot = document.createElement('span');
+          dot.className = 'absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white';
+          btn.appendChild(dot);
+        }
+
+        grid.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 7. USER INTERACTIONS
+    // =========================================================================
+    function selectOption(uid, letter) {
+      state.responses[uid] = letter;
+      saveProgress();
+      renderAll();
+    }
+
+    function clearCurrentResponse() {
+      const active = getActiveQuestions();
+      if (!active.length) return;
+      const q = active[state.currentIndex];
+      delete state.responses[q.uid];
+      delete state.marked[q.uid];
+      delete state.checked[q.uid];
+      saveProgress();
+      renderAll();
+    }
+
+    function toggleMarkCurrent() {
+      const active = getActiveQuestions();
+      if (!active.length) return;
+      const q = active[state.currentIndex];
+      if (state.marked[q.uid]) delete state.marked[q.uid];
+      else state.marked[q.uid] = true;
+      saveProgress();
+      renderAll();
+    }
+
+    function goNext() {
+      const active = getActiveQuestions();
+      if (!active.length) return;
+      if (state.currentIndex < active.length - 1) {
+        state.currentIndex++;
+        renderAll();
+      } else {
+        showToast('Reached the last question in this view.');
+      }
+    }
+
+    function goPrev() {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderAll();
+      }
+    }
+
+    // =========================================================================
+    // 8. MODE SWITCHER & EXAM TIMER
+    // =========================================================================
+    function updateModeUI() {
+      const pBtn = document.getElementById('mode-practice-btn');
+      const eBtn = document.getElementById('mode-exam-btn');
+      const timerWrap = document.getElementById('timer-container');
+
+      if (state.mode === 'exam') {
+        eBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-blue-600 text-white shadow-sm';
+        pBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        timerWrap.classList.remove('hidden');
+        timerWrap.classList.add('flex');
+      } else {
+        pBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition bg-blue-600 text-white shadow-sm';
+        eBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        timerWrap.classList.add('hidden');
+        timerWrap.classList.remove('flex');
+        state.timerRunning = false;
+      }
+      updateTimerDisplay();
+      renderAll();
+    }
+
+    function updateTimerDisplay() {
+      const disp = document.getElementById('timer-display');
+      disp.textContent = formatTimer(state.timerSeconds);
+      disp.classList.toggle('text-rose-600', state.timerSeconds <= 600);
+      document.getElementById('icon-pause').classList.toggle('hidden', !state.timerRunning);
+      document.getElementById('icon-play').classList.toggle('hidden', state.timerRunning);
+    }
+
+    function startTimerLoop() {
+      clearInterval(timerHandle);
+      timerHandle = setInterval(() => {
+        if (state.mode === 'exam' && state.timerRunning && state.timerSeconds > 0 && !state.examSubmitted) {
+          state.timerSeconds--;
+          updateTimerDisplay();
+          saveProgress();
+          if (state.timerSeconds === 0) {
+            state.timerRunning = false;
+            updateTimerDisplay();
+            showToast('Exam time is up! Opening OMR Summary.');
+            openSummaryModal();
+          }
+        }
+      }, 1000);
+    }
+
+    // =========================================================================
+    // 9. SUBMIT / OMR SUMMARY MODAL
+    // =========================================================================
+    function openSummaryModal() {
+      if (state.mode === 'exam') {
+        state.examSubmitted = true;
+        state.timerRunning = false;
+        updateTimerDisplay();
+        saveProgress();
+      }
+
+      const active = getActiveQuestions();
+      const total = active.length;
+      let attempted = 0, marked = 0, correct = 0, wrong = 0, keyedCount = 0;
+      const subjectStats = {};
+
+      const tbody = document.getElementById('summary-omr-tbody');
+      tbody.innerHTML = '';
+
+      active.forEach(q => {
+        const sel = state.responses[q.uid] || null;
+        const key = getCorrectOption(q);
+        if (sel) attempted++;
+        if (state.marked[q.uid]) marked++;
+        if (key) keyedCount++;
+
+        if (!subjectStats[q.subject]) {
+          subjectStats[q.subject] = { attempted: 0, correct: 0, wrong: 0 };
+        }
+        if (sel) subjectStats[q.subject].attempted++;
+
+        let statusHtml = sel
+          ? '<span class="text-emerald-600 font-semibold">Answered</span>'
+          : '<span class="text-slate-400">Unattempted</span>';
+
+        if (key) {
+          if (!sel) {
+            statusHtml = `<span class="text-slate-500">Key: <strong>${key}</strong> (0)</span>`;
+          } else if (sel === key) {
+            correct++;
+            subjectStats[q.subject].correct++;
+            statusHtml = `<span class="text-emerald-600 font-semibold">Key: ${key} (+2.00)</span>`;
+          } else {
+            wrong++;
+            subjectStats[q.subject].wrong++;
+            statusHtml = `<span class="text-rose-600 font-semibold">Key: ${key} (-0.67)</span>`;
+          }
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-semibold text-slate-800">${q.year} • Q.${q.number}</td>
+          <td class="px-3 py-2 text-slate-600">${escapeHtml(q.subject)}</td>
+          <td class="px-3 py-2 font-mono font-bold text-slate-900">${sel || '—'}</td>
+          <td class="px-3 py-2">${statusHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const unattempted = total - attempted;
+      document.getElementById('summary-subtitle').textContent = `Showing ${total} questions in current view`;
+      document.getElementById('summary-counters').innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl text-center">
+          <div class="text-lg font-bold text-slate-900">${total}</div>
+          <div class="text-[11px] text-slate-500">Total in View</div>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-center">
+          <div class="text-lg font-bold text-emerald-700">${attempted}</div>
+          <div class="text-[11px] text-emerald-700/80">Attempted</div>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 p-3 rounded-xl text-center">
+          <div class="text-lg font-bold text-rose-700">${unattempted}</div>
+          <div class="text-[11px] text-rose-700/80">Unattempted</div>
+        </div>
+        <div class="bg-purple-50 border border-purple-200 p-3 rounded-xl text-center">
+          <div class="text-lg font-bold text-purple-700">${marked}</div>
+          <div class="text-[11px] text-purple-700/80">Marked</div>
+        </div>
+      `;
+
+      const scoreCard = document.getElementById('summary-score-card');
+      const subWrap = document.getElementById('summary-subject-wrap');
+
+      if (keyedCount > 0) {
+        const score = (correct * 2) - (wrong * (2 / 3));
+        const maxScore = keyedCount * 2;
+        const acc = (correct + wrong) > 0 ? Math.round((correct / (correct + wrong)) * 100) : 0;
+
+        document.getElementById('summary-score-value').textContent = `${score.toFixed(2)} / ${maxScore.toFixed(2)}`;
+        document.getElementById('summary-correct').textContent = correct;
+        document.getElementById('summary-wrong').textContent = wrong;
+        document.getElementById('summary-accuracy').textContent = `${acc}%`;
+        scoreCard.classList.remove('hidden');
+
+        // Subject-wise table
+        const subTbody = document.getElementById('summary-subject-tbody');
+        subTbody.innerHTML = '';
+        Object.entries(subjectStats).sort((a, b) => a[0].localeCompare(b[0])).forEach(([sub, st]) => {
+          const sAcc = (st.correct + st.wrong) > 0 ? Math.round((st.correct / (st.correct + st.wrong)) * 100) : 0;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="px-3 py-2 font-medium text-slate-800">${escapeHtml(sub)}</td>
+            <td class="px-3 py-2 text-center">${st.attempted}</td>
+            <td class="px-3 py-2 text-center text-emerald-600 font-semibold">${st.correct}</td>
+            <td class="px-3 py-2 text-center text-rose-600 font-semibold">${st.wrong}</td>
+            <td class="px-3 py-2 text-right font-semibold text-blue-600">${sAcc}%</td>
+          `;
+          subTbody.appendChild(tr);
+        });
+        subWrap.classList.remove('hidden');
+      } else {
+        scoreCard.classList.add('hidden');
+        subWrap.classList.add('hidden');
+      }
+
+      renderAll();
+      openModal('modal-summary');
+    }
+
+    function downloadOMRJson() {
+      const payload = {
+        app: 'ESE EE PYQ Simulator',
+        exported_at: new Date().toISOString(),
+        mode: state.mode,
+        responses_by_uid: state.responses,
+        marked_uids: Object.keys(state.marked)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ESE_EE_OMR_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('OMR Responses JSON downloaded.');
+    }
+
+    // =========================================================================
+    // 10. IMPORT QUESTIONS & IMPORT ANSWER KEY HANDLERS
+    // =========================================================================
+    async function handleImportQuestions() {
+      const mode = document.querySelector('input[name="import-q-mode"]:checked').value;
+      const fileInput = document.getElementById('input-q-files');
+      const rawText = document.getElementById('textarea-q-json').value.trim();
+
+      let incoming = [];
+      try {
+        if (fileInput.files && fileInput.files.length > 0) {
+          for (const file of fileInput.files) {
+            const txt = await file.text();
+            const parsed = JSON.parse(txt);
+            if (Array.isArray(parsed)) incoming.push(...parsed);
+            else throw new Error(`${file.name} is not a JSON array.`);
+          }
+        } else if (rawText) {
+          const parsed = JSON.parse(rawText);
+          if (Array.isArray(parsed)) incoming = parsed;
+          else throw new Error('Pasted JSON must be an array.');
+        } else {
+          showToast('Please select JSON file(s) or paste a JSON array.');
+          return;
+        }
+
+        if (incoming.length === 0) throw new Error('No questions found in JSON.');
+
+        const normalized = incoming.map((q, i) => normalizeQuestion(q, i));
+
+        if (mode === 'replace') {
+          state.questions = normalized;
+        } else {
+          const byUid = new Map(state.questions.map(q => [q.uid, q]));
+          normalized.forEach(q => byUid.set(q.uid, q));
+          state.questions = Array.from(byUid.values());
+        }
+
+        state.yearFilter = 'ALL';
+        state.subjectFilter = 'ALL';
+        state.statusFilter = 'ALL';
+        state.currentIndex = 0;
+        if (state.orderMode === 'random') buildShuffledPool();
+
+        saveQuestions();
+        refreshFilterDropdowns();
+        renderAll();
+        closeModal('modal-import-q');
+        fileInput.value = '';
+        document.getElementById('textarea-q-json').value = '';
+
+        const years = [...new Set(state.questions.map(q => q.year))].sort((a, b) => b - a);
+        showToast(`Loaded ${state.questions.length} questions across ${years.length} year(s) (${years.join(', ')}).`);
+      } catch (err) {
+        showToast(`Import error: ${err.message}`);
+      }
+    }
+
+    function handleImportAnswerKey() {
+      const text = document.getElementById('textarea-key-json').value.trim();
+      const targetYear = document.getElementById('key-year-select').value || '2026';
+
+      if (!text) {
+        showToast('Please upload or paste an Answer Key JSON.');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(text);
+        if (typeof parsed !== 'object' || Array.isArray(parsed) || !parsed) {
+          throw new Error('Answer key must be a JSON object.');
+        }
+
+        let count = 0;
+        Object.entries(parsed).forEach(([k, v]) => {
+          const opt = String(v).trim().toUpperCase();
+          if (!['A', 'B', 'C', 'D'].includes(opt)) return;
+          const cleanKey = String(k).trim();
+          if (cleanKey.includes('_')) {
+            state.answerKeys[cleanKey] = opt;
+          } else {
+            const num = parseInt(cleanKey, 10);
+            if (Number.isFinite(num)) {
+              state.answerKeys[`${targetYear}_${String(num).padStart(3, '0')}`] = opt;
+            }
+          }
+          count++;
+        });
+
+        if (count === 0) throw new Error('No valid A/B/C/D entries found.');
+
+        saveAnswerKeys();
+        refreshFilterDropdowns();
+        renderAll();
+        closeModal('modal-import-key');
+        showToast(`Applied ${count} answer keys successfully.`);
+      } catch (err) {
+        showToast(`Key import error: ${err.message}`);
+      }
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      loadMasterQuestions();
+      refreshFilterDropdowns();
+      updateModeUI();
+      startTimerLoop();
+
+      // Dismiss sample banner
+      document.getElementById('btn-dismiss-banner').addEventListener('click', () => {
+        state.bannerDismissed = true;
+        saveUI();
+        document.getElementById('sample-banner').classList.add('hidden');
+      });
+
+      // Mode Switcher
+      document.getElementById('mode-practice-btn').addEventListener('click', () => {
+        state.mode = 'practice';
+        updateModeUI();
+      });
+      document.getElementById('mode-exam-btn').addEventListener('click', () => {
+        state.mode = 'exam';
+        if (!state.examSubmitted && state.timerSeconds > 0) state.timerRunning = true;
+        updateModeUI();
+      });
+      document.getElementById('btn-timer-toggle').addEventListener('click', () => {
+        state.timerRunning = !state.timerRunning;
+        updateTimerDisplay();
+      });
+
+      // Filters
+      document.getElementById('filter-year').addEventListener('change', (e) => {
+        state.yearFilter = e.target.value;
+        state.currentIndex = 0;
+        refreshFilterDropdowns();
+        if (state.orderMode === 'random') buildShuffledPool();
+        renderAll();
+      });
+
+      document.getElementById('filter-subject').addEventListener('change', (e) => {
+        state.subjectFilter = e.target.value;
+        state.currentIndex = 0;
+        if (state.orderMode === 'random') buildShuffledPool();
+        renderAll();
+      });
+
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.dataset.status;
+          state.currentIndex = 0;
+          document.querySelectorAll('.status-pill').forEach(b => {
+            const active = b.dataset.status === state.statusFilter;
+            b.className = active
+              ? 'status-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-900 shadow-sm transition'
+              : 'status-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition';
+          });
+          if (state.orderMode === 'random') buildShuffledPool();
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-clear-filters').addEventListener('click', () => {
+        state.yearFilter = 'ALL';
+        state.subjectFilter = 'ALL';
+        state.statusFilter = 'ALL';
+        state.currentIndex = 0;
+        document.querySelectorAll('.status-pill').forEach(b => {
+          const active = b.dataset.status === 'ALL';
+          b.className = active
+            ? 'status-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-900 shadow-sm transition'
+            : 'status-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition';
+        });
+        refreshFilterDropdowns();
+        if (state.orderMode === 'random') buildShuffledPool();
+        renderAll();
+      });
+
+      // Order Mode: Sequential vs Random
+      document.getElementById('order-seq-btn').addEventListener('click', () => {
+        state.orderMode = 'sequential';
+        state.currentIndex = 0;
+        document.getElementById('order-seq-btn').className = 'px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-900 shadow-sm transition';
+        document.getElementById('order-rand-btn').className = 'px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('random-controls').classList.add('hidden');
+        renderAll();
+      });
+
+      document.getElementById('order-rand-btn').addEventListener('click', () => {
+        state.orderMode = 'random';
+        document.getElementById('order-rand-btn').className = 'px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-900 shadow-sm transition';
+        document.getElementById('order-seq-btn').className = 'px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('random-controls').classList.remove('hidden');
+        buildShuffledPool();
+        renderAll();
+      });
+
+      document.getElementById('random-set-size').addEventListener('change', (e) => {
+        state.randomSetSize = e.target.value;
+        buildShuffledPool();
+        renderAll();
+      });
+
+      document.getElementById('btn-reshuffle').addEventListener('click', () => {
+        buildShuffledPool();
+        renderAll();
+        showToast('Questions re-shuffled.');
+      });
+
+      // Mobile Palette Toggle
+      document.getElementById('btn-toggle-palette').addEventListener('click', () => {
+        document.getElementById('palette-sidebar').classList.toggle('hidden');
+      });
+
+      // Navigation & Question Actions
+      document.getElementById('btn-prev').addEventListener('click', goPrev);
+      document.getElementById('btn-save-next').addEventListener('click', goNext);
+      document.getElementById('btn-clear').addEventListener('click', clearCurrentResponse);
+      document.getElementById('btn-mark').addEventListener('click', toggleMarkCurrent);
+
+      document.getElementById('btn-check-answer').addEventListener('click', () => {
+        const active = getActiveQuestions();
+        if (!active.length) return;
+        state.checked[active[state.currentIndex].uid] = true;
+        saveProgress();
+        renderAll();
+      });
+
+      // Image Zoom
+      document.getElementById('q-image-box').addEventListener('click', () => {
+        const src = document.getElementById('q-image-el').src;
+        if (src) {
+          document.getElementById('zoom-img-el').src = src;
+          openModal('modal-zoom');
+        }
+      });
+
+      // Header Modal Triggers
+      document.getElementById('btn-import-q').addEventListener('click', () => openModal('modal-import-q'));
+      document.getElementById('btn-apply-import-q').addEventListener('click', handleImportQuestions);
+
+      document.getElementById('btn-import-key').addEventListener('click', () => openModal('modal-import-key'));
+      document.getElementById('input-key-file').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => { document.getElementById('textarea-key-json').value = ev.target.result; };
+        r.readAsText(f);
+      });
+      document.getElementById('btn-apply-key').addEventListener('click', handleImportAnswerKey);
+      document.getElementById('btn-clear-keys').addEventListener('click', () => {
+        state.answerKeys = {};
+        saveAnswerKeys();
+        refreshFilterDropdowns();
+        renderAll();
+        closeModal('modal-import-key');
+        showToast('Answer keys cleared.');
+      });
+
+      document.getElementById('btn-submit-omr').addEventListener('click', openSummaryModal);
+      document.getElementById('btn-download-omr').addEventListener('click', downloadOMRJson);
+
+      document.getElementById('btn-reset').addEventListener('click', () => openModal('modal-reset'));
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state.responses = {};
+        state.visited = {};
+        state.marked = {};
+        state.checked = {};
+        state.timerSeconds = 180 * 60;
+        state.timerRunning = false;
+        state.examSubmitted = false;
+        state.currentIndex = 0;
+        saveProgress();
+        updateTimerDisplay();
+        renderAll();
+        closeModal('modal-reset');
+        showToast('Attempt reset.');
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        const active = getActiveQuestions();
+        if (!active.length) return;
+        const q = active[state.currentIndex];
+
+        if (e.key === 'ArrowRight') goNext();
+        else if (e.key === 'ArrowLeft') goPrev();
+        else if (e.key === 'm' || e.key === 'M') toggleMarkCurrent();
+        else if (['1', 'a', 'A'].includes(e.key)) selectOption(q.uid, 'A');
+        else if (['2', 'b', 'B'].includes(e.key)) selectOption(q.uid, 'B');
+        else if (['3', 'c', 'C'].includes(e.key)) selectOption(q.uid, 'C');
+        else if (['4', 'd', 'D'].includes(e.key)) selectOption(q.uid, 'D');
+      });
+    });
+  </script>
+</body>
+</html>
